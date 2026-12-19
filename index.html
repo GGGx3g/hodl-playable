@@ -17,7 +17,7 @@ html,body{margin:0;height:100%;background:#0b1020;overflow:hidden}
 (function(){
 'use strict';
 /* ================= constants ================= */
-const TICK_HZ=30,TICK=1/TICK_HZ,K=8,MAX_TICKS=2400,DAY_TIME=40,LEV=5,LIQ_FRAC=0.15,START_EQ=10000,LIVES=3;
+const TICK_HZ=30,TICK=1/TICK_HZ,K=8,MAX_TICKS=2400,DAY_TIME=40,LEV=5,LIQ_FRAC=0.15,START_EQ=10000,LIVES=3,COMBO_CRACK=5;
 const FONT='system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,"PingFang HK","Microsoft JhengHei","Noto Sans CJK TC","Noto Sans CJK SC",sans-serif';
 const COL={bg:'#0b1020',grid:'rgba(255,255,255,0.06)',up:'#27d17a',dn:'#ff4d6d',amber:'#ffb547',text:'#e8ecf5',dim:'rgba(232,236,245,0.62)',faint:'rgba(232,236,245,0.35)',card:'rgba(13,19,38,0.94)',line:'rgba(255,255,255,0.14)',btn:'#1c2540',btnPr:'#1f9d5c',dark:'#06131a'};
 
@@ -33,7 +33,8 @@ adLocal:'Ads only play inside YouTube',adNA:'Ad not available right now',loading
 guideBtn:'TA guide',guideT:'TA guide — 10 signals',guideHint:'Tap anywhere or Esc to close',taNone:'No strong signal — wait',
 nRsi:'RSI',nMa:'MA cross',nMacd:'MACD',nBb:'Bollinger',nStruct:'Structure',nSr:'Support/Resistance',nCandle:'Candle pattern',nDbl:'Double top/bottom',nHs:'Head & shoulders',nRoc:'Momentum (ROC)',
 dRsi:'RSI(14): >70 overbought, <30 oversold',dMa:'EMA9 vs EMA21: golden / death cross',dMacd:'MACD(12,26,9) vs its signal line',dBb:'Price vs 20-candle ±2σ bands',dStruct:'Swing highs/lows: HH+HL uptrend vs LH+LL downtrend',dSr:'Last swing high = resistance, last swing low = support',dCandle:'Last completed candle: engulfing, hammer, star, doji',dDbl:'Two swing highs (or lows) at the same level',dHs:'Three swings with the middle one extreme: H&S / inverse H&S',dRoc:'10-candle rate of change: momentum and overheating',
-rsiOb:'Overbought — dump risk ↑',rsiOs:'Oversold — bounce possible',maBull:'EMA9 above EMA21 (golden)',maBear:'EMA9 below EMA21 (death)',macdBull:'MACD above signal',macdBear:'MACD below signal',bbOver:'Above upper band — overextended',bbUnder:'Below lower band — oversold',structUp:'Higher highs & higher lows',structDown:'Lower highs & lower lows',atRes:'At resistance — may reject',atSup:'At support — may bounce',cdlBullEng:'Bullish engulfing',cdlBearEng:'Bearish engulfing',cdlHammer:'Hammer — bounce signal',cdlStar:'Shooting star — reversal risk',cdlDoji:'Doji — indecision',dblTop:'Double top — bearish',dblBot:'Double bottom — bullish',hs:'Head & shoulders — bearish',ihs:'Inverse head & shoulders — bullish',rocUp:'Momentum up',rocDown:'Momentum down',rocHot:'Pump overheating — crash risk ↑',rocDump:'Sharp dump'},
+rsiOb:'Overbought — dump risk ↑',rsiOs:'Oversold — bounce possible',maBull:'EMA9 above EMA21 (golden)',maBear:'EMA9 below EMA21 (death)',macdBull:'MACD above signal',macdBear:'MACD below signal',bbOver:'Above upper band — overextended',bbUnder:'Below lower band — oversold',structUp:'Higher highs & higher lows',structDown:'Lower highs & lower lows',atRes:'At resistance — may reject',atSup:'At support — may bounce',cdlBullEng:'Bullish engulfing',cdlBearEng:'Bearish engulfing',cdlHammer:'Hammer — bounce signal',cdlStar:'Shooting star — reversal risk',cdlDoji:'Doji — indecision',dblTop:'Double top — bearish',dblBot:'Double bottom — bullish',hs:'Head & shoulders — bearish',ihs:'Inverse head & shoulders — bullish',rocUp:'Momentum up',rocDown:'Momentum down',rocHot:'Pump overheating — crash risk ↑',rocDump:'Sharp dump',
+res:'Resistance',sup:'Support',dt:'Double top',db:'Double bottom',hsL:'H&S',ihsL:'Inv. H&S',gc:'Golden cross',dc:'Death cross',kHammer:'Hammer',kEngulf:'Engulfing',kDoji:'Doji',kStar:'Star',combo:'COMBO',maxCombo:'MAX COMBO'},
 zhHant:{title:'HODL!',sub:'升勢上車，插水前走人。',play:'開始',cont:'繼續 · 第 {n} 日',newGame:'重新開始',best:'最佳',
 how1:'按住畫面任何位置 = 開長倉',how2:'放手 = 平倉食糊',how3:'限時內達到當日目標',how4:'持倉期間撞正插水 = 爆倉。三次就出局。',
 day:'第 {n} 日',target:'目標',holdHint:'按住 = 買入',releaseHint:'放手 = 沽出',long:'長倉',liq:'爆倉線',
@@ -44,7 +45,8 @@ adLocal:'廣告只喺 YouTube 內播放',adNA:'暫時冇廣告',loading:'載入�
 guideBtn:'技術分析指南',guideT:'技術分析指南 — 10 種訊號',guideHint:'撳任何位置或 Esc 關閉',taNone:'冇明顯訊號 — 等',
 nRsi:'RSI',nMa:'均線交叉',nMacd:'MACD',nBb:'保力加通道',nStruct:'市場結構',nSr:'支持/阻力',nCandle:'蠟燭形態',nDbl:'雙頂/雙底',nHs:'頭肩形態',nRoc:'動能 ROC',
 dRsi:'RSI(14)：>70 超買，<30 超賣',dMa:'EMA9 對 EMA21：金叉 / 死叉',dMacd:'MACD(12,26,9) 對訊號線',dBb:'價格對 20 支蠟燭 ±2σ 通道',dStruct:'高低點結構：高頂高底 = 升勢；低頂低底 = 跌勢',dSr:'前一個高位 = 阻力，前一個低位 = 支持',dCandle:'上一支完成蠟燭：吞沒、錘頭、流星、十字星',dDbl:'兩個高位（或低位）喺同一水平',dHs:'三個波段、中間最極端：頭肩頂 / 倒頭肩',dRoc:'10 支蠟燭變化率：動能與過熱',
-rsiOb:'超買 — 插水風險↑',rsiOs:'超賣 — 可能反彈',maBull:'EMA9 在 EMA21 上（金叉）',maBear:'EMA9 在 EMA21 下（死叉）',macdBull:'MACD 在訊號線上',macdBear:'MACD 在訊號線下',bbOver:'破通道頂 — 超買延伸',bbUnder:'破通道底 — 超賣',structUp:'高頂高底（升勢）',structDown:'低頂低底（跌勢）',atRes:'到阻力 — 可能回落',atSup:'到支持 — 可能反彈',cdlBullEng:'向好吞沒',cdlBearEng:'向淡吞沒',cdlHammer:'錘頭 — 反彈訊號',cdlStar:'流星 — 轉勢風險',cdlDoji:'十字星 — 好淡爭持',dblTop:'雙頂 — 偏淡',dblBot:'雙底 — 偏好',hs:'頭肩頂 — 偏淡',ihs:'倒頭肩 — 偏好',rocUp:'動能向上',rocDown:'動能向下',rocHot:'升勢過熱 — 插水風險↑',rocDump:'急跌'},
+rsiOb:'超買 — 插水風險↑',rsiOs:'超賣 — 可能反彈',maBull:'EMA9 在 EMA21 上（金叉）',maBear:'EMA9 在 EMA21 下（死叉）',macdBull:'MACD 在訊號線上',macdBear:'MACD 在訊號線下',bbOver:'破通道頂 — 超買延伸',bbUnder:'破通道底 — 超賣',structUp:'高頂高底（升勢）',structDown:'低頂低底（跌勢）',atRes:'到阻力 — 可能回落',atSup:'到支持 — 可能反彈',cdlBullEng:'向好吞沒',cdlBearEng:'向淡吞沒',cdlHammer:'錘頭 — 反彈訊號',cdlStar:'流星 — 轉勢風險',cdlDoji:'十字星 — 好淡爭持',dblTop:'雙頂 — 偏淡',dblBot:'雙底 — 偏好',hs:'頭肩頂 — 偏淡',ihs:'倒頭肩 — 偏好',rocUp:'動能向上',rocDown:'動能向下',rocHot:'升勢過熱 — 插水風險↑',rocDump:'急跌',
+res:'阻力',sup:'支持',dt:'雙頂',db:'雙底',hsL:'H&S',ihsL:'倒 H&S',gc:'金叉',dc:'死叉',kHammer:'錘頭',kEngulf:'吞沒',kDoji:'十字星',kStar:'流星',combo:'COMBO',maxCombo:'MAX COMBO'},
 zhHans:{title:'HODL!',sub:'升势上车，插水前走人。',play:'开始',cont:'继续 · 第 {n} 日',newGame:'重新开始',best:'最佳',
 how1:'按住画面任何位置 = 开多仓',how2:'松手 = 平仓获利',how3:'限时内达到当日目标',how4:'持仓期间撞上插水 = 爆仓。三次就出局。',
 day:'第 {n} 日',target:'目标',holdHint:'按住 = 买入',releaseHint:'松手 = 卖出',long:'多仓',liq:'爆仓线',
@@ -55,7 +57,8 @@ adLocal:'广告只在 YouTube 内播放',adNA:'暂时没有广告',loading:'加�
 guideBtn:'技术分析指南',guideT:'技术分析指南 — 10 种信号',guideHint:'点任意位置或 Esc 关闭',taNone:'没有明显信号 — 等',
 nRsi:'RSI',nMa:'均线交叉',nMacd:'MACD',nBb:'布林带',nStruct:'市场结构',nSr:'支撑/阻力',nCandle:'K线形态',nDbl:'双顶/双底',nHs:'头肩形态',nRoc:'动能 ROC',
 dRsi:'RSI(14)：>70 超买，<30 超卖',dMa:'EMA9 对 EMA21：金叉 / 死叉',dMacd:'MACD(12,26,9) 对信号线',dBb:'价格对 20 根蜡烛 ±2σ 通道',dStruct:'高低点结构：高顶高底 = 升势；低顶低底 = 跌势',dSr:'前一个高点 = 阻力，前一个低点 = 支撑',dCandle:'上一根完成蜡烛：吞没、锤头、流星、十字星',dDbl:'两个高点（或低点）在同一水平',dHs:'三个波段、中间最极端：头肩顶 / 倒头肩',dRoc:'10 根蜡烛变化率：动能与过热',
-rsiOb:'超买 — 插水风险↑',rsiOs:'超卖 — 可能反弹',maBull:'EMA9 在 EMA21 上（金叉）',maBear:'EMA9 在 EMA21 下（死叉）',macdBull:'MACD 在信号线上',macdBear:'MACD 在信号线下',bbOver:'破上轨 — 超买延伸',bbUnder:'破下轨 — 超卖',structUp:'高顶高底（升势）',structDown:'低顶低底（跌势）',atRes:'到阻力 — 可能回落',atSup:'到支撑 — 可能反弹',cdlBullEng:'看涨吞没',cdlBearEng:'看跌吞没',cdlHammer:'锤头 — 反弹信号',cdlStar:'流星 — 转势风险',cdlDoji:'十字星 — 犹豫',dblTop:'双顶 — 偏空',dblBot:'双底 — 偏多',hs:'头肩顶 — 偏空',ihs:'倒头肩 — 偏多',rocUp:'动能向上',rocDown:'动能向下',rocHot:'升势过热 — 插水风险↑',rocDump:'急跌'}
+rsiOb:'超买 — 插水风险↑',rsiOs:'超卖 — 可能反弹',maBull:'EMA9 在 EMA21 上（金叉）',maBear:'EMA9 在 EMA21 下（死叉）',macdBull:'MACD 在信号线上',macdBear:'MACD 在信号线下',bbOver:'破上轨 — 超买延伸',bbUnder:'破下轨 — 超卖',structUp:'高顶高底（升势）',structDown:'低顶低底（跌势）',atRes:'到阻力 — 可能回落',atSup:'到支撑 — 可能反弹',cdlBullEng:'看涨吞没',cdlBearEng:'看跌吞没',cdlHammer:'锤头 — 反弹信号',cdlStar:'流星 — 转势风险',cdlDoji:'十字星 — 犹豫',dblTop:'双顶 — 偏空',dblBot:'双底 — 偏多',hs:'头肩顶 — 偏空',ihs:'倒头肩 — 偏多',rocUp:'动能向上',rocDown:'动能向下',rocHot:'升势过热 — 插水风险↑',rocDump:'急跌',
+res:'阻力',sup:'支撑',dt:'双顶',db:'双底',hsL:'H&S',ihsL:'倒 H&S',gc:'金叉',dc:'死叉',kHammer:'锤头',kEngulf:'吞没',kDoji:'十字星',kStar:'流星',combo:'COMBO',maxCombo:'MAX COMBO'}
 };
 let LANG='en';
 const t=(k,v)=>{let s=(STR[LANG]&&STR[LANG][k])||STR.en[k]||k;if(v)for(const key in v)s=s.replace(new RegExp('\\{'+key+'\\}','g'),()=>v[key]);return s;};
@@ -107,7 +110,8 @@ const Audio={ctx:null,master:null,userMuted:false,ytMuted:false,
  dayClear(){[523,659,784,1046].forEach((f,i)=>this.tone(f,0.18,'sine',0.22,i*0.09));},
  gameOver(){[392,330,262].forEach((f,i)=>this.tone(f,0.3,'triangle',0.22,i*0.22));},
  tick(){this.tone(880,0.05,'square',0.07);},
- click(){this.tone(700,0.05,'square',0.08);}
+ click(){this.tone(700,0.05,'square',0.08);},
+ crack(){this.noise(0.25,0.4);this.tone(90,0.3,'sine',0.35,0,40);this.tone(3400,0.06,'square',0.12,0.02);this.tone(2200,0.08,'square',0.1,0.07);this.tone(4100,0.05,'square',0.08,0);}
 };
 
 /* ================= market model ================= */
@@ -132,12 +136,12 @@ const TA={
  ema(a,n){const k=2/(n+1);let e=a[0];const out=[e];for(let i=1;i<a.length;i++){e=a[i]*k+e*(1-k);out.push(e);}return out;},
  rsi(a,n){let g=0,l=0;const m=Math.min(n,a.length-1);for(let i=1;i<=m;i++){const d=a[i]-a[i-1];if(d>0)g+=d;else l-=d;}g/=n;l/=n;for(let i=m+1;i<a.length;i++){const d=a[i]-a[i-1];g=(g*(n-1)+Math.max(0,d))/n;l=(l*(n-1)+Math.max(0,-d))/n;}if(g+l===0)return 50;if(l===0)return 100;return 100-100/(1+g/l);},
  swings(a,w){const out=[];for(let i=w;i<a.length-w;i++){const p=a[i];let hi=true,lo=true;for(let j=1;j<=w;j++){if(a[i-j]>=p||a[i+j]>=p)hi=false;if(a[i-j]<=p||a[i+j]<=p)lo=false;}if(hi)out.push({i,p,t:'H'});else if(lo)out.push({i,p,t:'L'});}return out;},
- compute(c){const n=c.length;const S=(id,state,text,val)=>({id,state,text:text||null,val:val||null});if(n<30)return ['rsi','ma','macd','bb','struct','sr','candle','dbl','hs','roc'].map(id=>S(id,0,null,null));
+ analyze(c){const n=c.length;const S=(id,state,text,val)=>({id,state,text:text||null,val:val||null});if(n<30)return {sigs:['rsi','ma','macd','bb','struct','sr','candle','dbl','hs','roc'].map(id=>S(id,0,null,null)),geo:null};
   const cl=c.map(x=>x.c),p=cl[n-1];
   const r=this.rsi(cl,14);const sRsi=S('rsi',r>=70?-1:r<=30?1:0,r>=70?'rsiOb':r<=30?'rsiOs':null,Math.round(r));
   const e9=this.ema(cl,9),e21=this.ema(cl,21);const bull=e9[n-1]>e21[n-1];const sMa=S('ma',bull?1:-1,bull?'maBull':'maBear');
   const e12=this.ema(cl,12),e26=this.ema(cl,26);const macd=cl.map((_,i)=>e12[i]-e26[i]);const sigl=this.ema(macd,9);const mb=macd[n-1]>sigl[n-1];const sMacd=S('macd',mb?1:-1,mb?'macdBull':'macdBear');
-  let sBb=S('bb',0,null,null);{const L=20;let s=0;for(let i=n-L;i<n;i++)s+=cl[i];const m=s/L;let v=0;for(let i=n-L;i<n;i++)v+=(cl[i]-m)*(cl[i]-m);const sd=Math.sqrt(v/L)||1e-9;sBb=S('bb',p>m+2*sd?-1:p<m-2*sd?1:0,p>m+2*sd?'bbOver':p<m-2*sd?'bbUnder':null,((p-m)/sd).toFixed(1));}
+  let sBb=S('bb',0,null,null);const bbU=new Array(n).fill(null),bbL=new Array(n).fill(null);{const L=20;for(let i=Math.max(L-1,n-60);i<n;i++){let s=0;for(let j=i-L+1;j<=i;j++)s+=cl[j];const m=s/L;let v=0;for(let j=i-L+1;j<=i;j++)v+=(cl[j]-m)*(cl[j]-m);const sd=Math.sqrt(v/L)||1e-9;bbU[i]=m+2*sd;bbL[i]=m-2*sd;if(i===n-1)sBb=S('bb',p>m+2*sd?-1:p<m-2*sd?1:0,p>m+2*sd?'bbOver':p<m-2*sd?'bbUnder':null,((p-m)/sd).toFixed(1));}}
   const sw=this.swings(cl,3),highs=sw.filter(s=>s.t==='H').slice(-3),lows=sw.filter(s=>s.t==='L').slice(-3);
   let sSt=S('struct',0,null,null),sSr=S('sr',0,null,null),sDbl=S('dbl',0,null,null),sHs=S('hs',0,null,null);
   if(highs.length>=2&&lows.length>=2){const hh=highs[highs.length-1].p>highs[highs.length-2].p,hl=lows[lows.length-1].p>lows[lows.length-2].p;if(hh&&hl)sSt=S('struct',1,'structUp');else if(!hh&&!hl)sSt=S('struct',-1,'structDown');}
@@ -152,7 +156,9 @@ const TA={
    else if(range(b)>0&&body(b)<=range(b)*0.1)sCd=S('candle',0,'cdlDoji');
    else if(range(b)>0&&body(b)<=range(b)*0.35){const lw=Math.min(b.o,b.c)-b.l,uw=b.h-Math.max(b.o,b.c);if(lw>=body(b)*2&&uw<=body(b))sCd=S('candle',1,'cdlHammer');else if(uw>=body(b)*2&&lw<=body(b))sCd=S('candle',-1,'cdlStar');}}
   const roc=n>10?(p/cl[n-11]-1)*100:0;const sRoc=S('roc',roc>=3||roc<=-3?-1:roc>=0.5?1:roc<=-0.5?-1:0,roc>=3?'rocHot':roc<=-3?'rocDump':roc>=0.5?'rocUp':roc<=-0.5?'rocDown':null,(roc>=0?'+':'')+roc.toFixed(1)+'%');
-  return [sRsi,sMa,sMacd,sBb,sSt,sSr,sCd,sDbl,sHs,sRoc];}
+  let crossI=null;for(let i=n-1;i>Math.max(1,n-60);i--){if((e9[i]-e21[i])*(e9[i-1]-e21[i-1])<0){crossI=i;break;}}
+  return {sigs:[sRsi,sMa,sMacd,sBb,sSt,sSr,sCd,sDbl,sHs,sRoc],geo:{highs,lows,e9,e21,bbU,bbL,crossI,n,r:Math.round(r),rocVal:sRoc.val,macdUp:mb}};},
+ compute(c){return this.analyze(c).sigs;},
 };
 const TA_ABBR={rsi:'RSI',ma:'MA',macd:'MACD',bb:'BB',struct:'STR',sr:'S/R',candle:'CDL',dbl:'2T/B',hs:'H&S',roc:'ROC'};
 const TA_NAME={rsi:'nRsi',ma:'nMa',macd:'nMacd',bb:'nBb',struct:'nStruct',sr:'nSr',candle:'nCandle',dbl:'nDbl',hs:'nHs',roc:'nRoc'};
@@ -160,7 +166,7 @@ const TA_DESC={rsi:'dRsi',ma:'dMa',macd:'dMacd',bb:'dBb',struct:'dStruct',sr:'dS
 const TA_PRIO=['rocHot','hs','dblTop','rsiOb','atRes','bbOver','cdlStar','cdlBearEng','structDown','maBear','macdBear','rocDown','rocDump','rocUp','rsiOs','atSup','bbUnder','ihs','dblBot','cdlHammer','cdlBullEng','structUp','maBull','macdBull'];
 
 /* ================= game state ================= */
-const G={state:'TITLE',day:1,lives:LIVES,score:0,dayPnl:0,dayStartEq:START_EQ,best:0,pos:null,timer:DAY_TIME,lastTickSec:-1,contUsed:false,guide:false,ta:[],
+const G={state:'TITLE',day:1,lives:LIVES,score:0,dayPnl:0,dayStartEq:START_EQ,best:0,pos:null,timer:DAY_TIME,lastTickSec:-1,contUsed:false,guide:false,ta:[],geo:null,combo:0,comboPop:0,maxCombo:0,cracks:null,crackT:0,flashW:0,chalkDrawn:0,chalkPatterns:new Set(),
  shake:0,flash:0,particles:[],px:0,py:0,toast:null,toastT:0,buttons:[],pressed:null,holdInput:false,stats:{trades:0,bestTrade:0,liq:0}};
 let paused=false,busy=false,booted=false,rafId=0,lastTs=0,acc=0;
 const target=()=>Math.round(Math.max(1000,G.dayStartEq)*Math.min(0.6,0.15+0.05*(G.day-1)));
@@ -168,7 +174,18 @@ const pnlNow=()=>G.pos?G.pos.base*LEV*(Market.price/G.pos.entry-1):0;
 function toast(msg){G.toast=msg;G.toastT=2.6;}
 function openPos(){if(G.pos||G.state!=='PLAYING'||busy)return;const base=Math.max(1000,START_EQ+G.score);G.pos={entry:Market.price,base,liq:base*LIQ_FRAC,liqPrice:Market.price*(1-LIQ_FRAC/LEV)};Audio.open();}
 function closePos(){if(!G.pos)return;const pnl=pnlNow();G.pos=null;realize(pnl);if(pnl>=0)Audio.closeProfit();else Audio.closeLoss();spawn(pnl>=0?18:10,pnl>=0?COL.up:COL.dn);}
-function realize(pnl,noClear){G.score+=pnl;G.dayPnl+=pnl;G.stats.trades++;if(pnl>G.stats.bestTrade)G.stats.bestTrade=pnl;if(!noClear&&G.state==='PLAYING'&&G.dayPnl>=target())dayClear();}
+function realize(pnl,noClear){G.score+=pnl;G.dayPnl+=pnl;G.stats.trades++;if(pnl>G.stats.bestTrade)G.stats.bestTrade=pnl;
+ if(pnl>0){G.combo++;G.comboPop=1;if(G.combo>G.maxCombo)G.maxCombo=G.combo;if(G.combo%COMBO_CRACK===0)crackScreen();}else G.combo=0;
+ if(!noClear&&G.state==='PLAYING'&&G.dayPnl>=target())dayClear();}
+function crackScreen(){const W=vw,H=vh,cx=W/2,cy=138,r=Math.hypot(W,H)*0.5+Math.hypot(W,H)*0.3,lines=[];const n=12;
+ for(let k=0;k<n;k++){const a=k/n*Math.PI*2+Math.random()*0.35,len=r*(0.6+Math.random()*0.5),steps=6+Math.floor(Math.random()*5),pts=[[cx,cy]];
+  for(let i=1;i<=steps;i++){const d=len*i/steps,off=(Math.random()-0.5)*Math.min(70,d*0.3),x=cx+Math.cos(a)*d-Math.sin(a)*off,y=cy+Math.sin(a)*d+Math.cos(a)*off;pts.push([x,y]);
+   if(i>=2&&i<steps&&Math.random()<0.5){const ba=a+(Math.random()<0.5?-1:1)*(0.4+Math.random()*0.6),bl=len*0.14*(1+Math.random());lines.push([[x,y],[x+Math.cos(ba)*bl+(Math.random()-0.5)*24,y+Math.sin(ba)*bl+(Math.random()-0.5)*24]]);}}
+  lines.push(pts);}
+ G.cracks=lines;G.crackT=1;G.flashW=0.7;G.shake=Math.max(G.shake,1.4);Audio.crack();}
+function drawCracks(){if(!G.cracks||G.crackT<=0)return;const a=G.crackT;ctx.save();ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle='#ffffff';
+ for(const pts of G.cracks){ctx.globalAlpha=0.22*a;ctx.lineWidth=3;ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke();ctx.globalAlpha=0.92*a;ctx.lineWidth=1.2;ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke();}
+ ctx.restore();if(G.flashW>0){ctx.fillStyle='rgba(255,255,255,'+(G.flashW*0.25)+')';ctx.fillRect(0,0,vw,vh);}}
 function checkPos(){if(!G.pos)return;if(pnlNow()<=-G.pos.liq)liquidate();}
 function liquidate(){const L=G.pos.liq;G.pos=null;realize(-L,true);G.lives--;G.stats.liq++;G.shake=1;G.flash=1;Audio.liquidate();spawn(40,COL.dn,G.px,G.py);if(G.lives<=0)gameOver();else if(G.dayPnl>=target())dayClear();}
 function updateBest(){const s=Math.floor(G.score);if(s>G.best)G.best=s;Save.data.best=G.best;}
@@ -179,7 +196,7 @@ function resetDayCounters(){G.dayPnl=0;G.dayStartEq=Math.max(1000,START_EQ+G.sco
 function startRun(cont){if(busy)return;const r=cont?Save.data.run:null;
  if(r){G.day=r.day;G.score=r.score;G.lives=r.lives;G.contUsed=r.contUsed;Market.level=G.day;}
  else{G.day=1;G.score=0;G.lives=LIVES;G.contUsed=false;Market.reset(1);if(Save.data.run){Save.data.run=null;Save.save();}}
- resetDayCounters();G.state='PLAYING';Audio.unlock();}
+ resetDayCounters();G.combo=0;G.maxCombo=0;G.cracks=null;G.crackT=0;G.state='PLAYING';Audio.unlock();}
 function nextDay(){G.day++;Market.level=G.day;resetDayCounters();G.state='PLAYING';}
 function retryDay(){resetDayCounters();G.state='PLAYING';}
 function revive(){G.lives=1;G.contUsed=true;resetDayCounters();G.state='PLAYING';Save.data.run={day:G.day,score:G.score,lives:1,contUsed:true};Save.save();}
@@ -199,9 +216,9 @@ async function onButton(id){if(busy)return;Audio.unlock();Audio.click();
  if(id==='mute'){Audio.userMuted=!Audio.userMuted;Save.data.muted=Audio.userMuted;Save.save();return;}}
 
 /* ================= simulation tick (fixed 30 Hz) ================= */
-function tick(){Market.step();if(Market.count%K===0)G.ta=TA.compute(Market.candles);if(G.state!=='PLAYING')return;checkPos();if(G.state!=='PLAYING')return;
+function tick(){Market.step();if(Market.count%K===0){const A=TA.analyze(Market.candles);G.ta=A.sigs;G.geo=A.geo;}if(G.state!=='PLAYING')return;checkPos();if(G.state!=='PLAYING')return;
  G.timer-=TICK;const s=Math.ceil(G.timer);if(G.timer<=5&&s!==G.lastTickSec){G.lastTickSec=s;if(G.timer>0)Audio.tick();}if(G.timer<=0)dayTimeout();}
-function updateFx(dt){G.shake=Math.max(0,G.shake-dt*2.5);G.flash=Math.max(0,G.flash-dt*2);if(G.toastT>0)G.toastT-=dt;
+function updateFx(dt){G.shake=Math.max(0,G.shake-dt*2.5);G.flash=Math.max(0,G.flash-dt*2);if(G.toastT>0)G.toastT-=dt;G.comboPop=Math.max(0,G.comboPop-dt*3);if(G.crackT>0)G.crackT=Math.max(0,G.crackT-dt*0.55);G.flashW=Math.max(0,G.flashW-dt*2);
  for(const p of G.particles){p.t+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=200*dt;}G.particles=G.particles.filter(p=>p.t<p.life);if(G.particles.length>300)G.particles.splice(0,G.particles.length-300);}
 
 /* ================= rendering ================= */
@@ -217,6 +234,39 @@ function button(id,label,x,y,w,h,o){o=o||{};G.buttons.push({id,x,y,w,h,primary:!
 function hitButton(x,y){for(let i=G.buttons.length-1;i>=0;i--){const b=G.buttons[i];if(x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h)return b;}return null;}
 function dim(a){ctx.fillStyle='rgba(11,16,32,'+a+')';ctx.fillRect(0,0,vw,vh);}
 
+/* ---- chalk (hand-drawn) helpers: seeded jitter so strokes don't flicker frame to frame ---- */
+function rng(seed){let s=(seed>>>0)||1;return()=>{s^=s<<13;s^=s>>>17;s^=s<<5;return((s>>>0)/4294967296);};}
+function chalkPath(pts,seed,color,width,alpha,dash){if(pts.length<2)return;const r=rng(seed);ctx.save();ctx.strokeStyle=color;ctx.lineCap='round';ctx.lineJoin='round';if(dash)ctx.setLineDash(dash);
+ for(let pass=0;pass<2;pass++){ctx.lineWidth=(width||2)*(pass?0.6:1);ctx.globalAlpha=(alpha==null?0.8:alpha)*(pass?0.5:1);ctx.beginPath();let first=true;
+  for(let k=0;k<pts.length-1;k++){const ax=pts[k][0],ay=pts[k][1],bx=pts[k+1][0],by=pts[k+1][1],d=Math.hypot(bx-ax,by-ay),n=Math.max(1,Math.ceil(d/10));
+   for(let i=(k===0?0:1);i<=n;i++){const t=i/n,x=ax+(bx-ax)*t+(r()-0.5)*2.2+(pass?0.6:-0.6),y=ay+(by-ay)*t+(r()-0.5)*2.2+(pass?-0.6:0.6);if(first){ctx.moveTo(x,y);first=false;}else ctx.lineTo(x,y);}}
+  ctx.stroke();}
+ ctx.restore();G.chalkDrawn++;}
+function chalkCircle(cx,cy,rx,ry,seed,color,width,alpha){const r=rng(seed),pts=[];for(let i=0;i<=26;i++){const a=-0.35+i/26*(Math.PI*2+0.7),j=1+(r()-0.5)*0.1;pts.push([cx+Math.cos(a)*rx*j,cy+Math.sin(a)*ry*j]);}chalkPath(pts,seed,color,width,alpha);}
+function chalkText(s,x,y,color,seed,fs,align){ctx.save();ctx.globalAlpha=0.9;ctx.fillStyle=color;ctx.font='bold '+(fs||11)+'px '+FONT;ctx.textAlign=align||'left';ctx.textBaseline='middle';ctx.translate(x,y);ctx.rotate(-0.05);ctx.fillText(s,0.6,0.6);ctx.globalAlpha=0.45;ctx.fillText(s,-0.5,-0.5);ctx.restore();G.chalkDrawn++;}
+
+/* ---- 10 technical-analysis hints drawn as chalk annotations on the chart ---- */
+function drawChalkTA(Y,rightX,cw,padL,x0,y0){const geo=G.geo;if(!geo)return;const CN=Market.candles.length;const X=ci=>rightX-(CN-1-ci)*cw-cw/2;const vis=ci=>{const x=X(ci);return x>=x0+padL&&x<=rightX;};
+ const sigs=G.ta||[],byId=id=>sigs.find(s=>s.id===id)||{},CH='#e8ecf5',P=G.chalkPatterns;
+ const i0=Math.max(0,CN-Math.ceil((rightX-x0-padL)/cw)-2),idx=[];for(let i=i0;i<CN;i++)idx.push(i);const e9=geo.e9,e21=geo.e21;
+ chalkPath(idx.map(i=>[X(i),Y(e9[i])]),7,CH,1.6,0.5);chalkPath(idx.map(i=>[X(i),Y(e21[i])]),11,CH,1.6,0.35);P.add('ema');                               // 5 EMA9/21
+ if(geo.crossI!=null&&vis(geo.crossI)){const up=e9[geo.crossI]>e21[geo.crossI];chalkCircle(X(geo.crossI),Y(e9[geo.crossI]),cw*0.9,9,geo.crossI,up?COL.up:COL.dn,2,0.9);chalkText(t(up?'gc':'dc'),X(geo.crossI),Y(e9[geo.crossI])-17,up?COL.up:COL.dn,geo.crossI,10,'center');P.add('cross');}
+ if(geo.bbU){chalkPath(idx.filter(i=>geo.bbU[i]!=null).map(i=>[X(i),Y(geo.bbU[i])]),23,CH,1.4,0.4,[6,5]);chalkPath(idx.filter(i=>geo.bbL[i]!=null).map(i=>[X(i),Y(geo.bbL[i])]),29,CH,1.4,0.4,[6,5]);P.add('bb');}   // 6 Bollinger
+ const highs=geo.highs,lows=geo.lows,st=byId('struct');
+ if(st.state>0&&lows.length>=2){const a=lows[lows.length-2],b=lows[lows.length-1],x1=X(a.i),y1=Y(a.p),x2=X(b.i),y2=Y(b.p);chalkPath([[x1,y1],[x2,y2],[rightX+4,y2+(y2-y1)/((x2-x1)||1)*(rightX+4-x2)]],101,COL.up,2,0.7);P.add('trend');}   // 1 trendline
+ if(st.state<0&&highs.length>=2){const a=highs[highs.length-2],b=highs[highs.length-1],x1=X(a.i),y1=Y(a.p),x2=X(b.i),y2=Y(b.p);chalkPath([[x1,y1],[x2,y2],[rightX+4,y2+(y2-y1)/((x2-x1)||1)*(rightX+4-x2)]],103,COL.dn,2,0.7);P.add('trend');}
+ if(highs.length){const s=highs[highs.length-1];if(vis(s.i)){const y=Y(s.p);chalkPath([[X(s.i),y],[rightX+4,y]],31,CH,1.5,0.55,[7,6]);chalkText(t('res'),X(s.i)+4,y-9,COL.dn,37,10);P.add('sr');}}   // 2 S/R
+ if(lows.length){const s=lows[lows.length-1];if(vis(s.i)){const y=Y(s.p);chalkPath([[X(s.i),y],[rightX+4,y]],41,CH,1.5,0.55,[7,6]);chalkText(t('sup'),X(s.i)+4,y+10,COL.up,43,10);P.add('sr');}}
+ const dbl=byId('dbl');if(dbl.state){const arr=dbl.state<0?highs:lows,col=dbl.state<0?COL.dn:COL.up;for(let k=Math.max(0,arr.length-2);k<arr.length;k++){if(vis(arr[k].i))chalkCircle(X(arr[k].i),Y(arr[k].p),cw*1.2,9,arr[k].i*3+1,col,2,0.85);}const m=arr[arr.length-1];chalkText(dbl.state<0?t('dt'):t('db'),X(m.i),Y(m.p)+(dbl.state<0?-20:20),col,53,11,'center');P.add('dbl');}   // 3 double top/bottom
+ const hsg=byId('hs');if(hsg.state&&highs.length>=3&&lows.length>=3){const arr=hsg.state<0?highs:lows,col=hsg.state<0?COL.dn:COL.up,[a,b,c]=arr.slice(-3);for(const s of [a,b,c])if(vis(s.i))chalkCircle(X(s.i),Y(s.p),cw*1.1,8,s.i*3+2,col,2,0.85);
+  const cl2=Market.candles.map(x=>x.c);let i1=a.i,p1=null,i2=b.i,p2=null;for(let i=a.i;i<=b.i;i++){if(p1===null||(hsg.state<0?cl2[i]<p1:cl2[i]>p1)){p1=cl2[i];i1=i;}}for(let i=b.i;i<=c.i;i++){if(p2===null||(hsg.state<0?cl2[i]<p2:cl2[i]>p2)){p2=cl2[i];i2=i;}}
+  const x1=X(i1),y1=Y(p1),x2=X(i2),y2=Y(p2);chalkPath([[x1,y1],[x2,y2],[rightX+4,y2+(y2-y1)/((x2-x1)||1)*(rightX+4-x2)]],61,CH,1.6,0.6,[8,5]);chalkText(hsg.state<0?t('hsL'):t('ihsL'),X(b.i),Y(b.p)+(hsg.state<0?-22:22),col,67,11,'center');P.add('hs');}   // 4 H&S + neckline
+ const cd=byId('candle');if(cd.text&&CN>=2&&vis(CN-2)){const ci=CN-2,k=Market.candles[ci],col=cd.state>0?COL.up:cd.state<0?COL.dn:CH;chalkCircle(X(ci),Y((k.h+k.l)/2),cw*0.9,Math.max(8,(Y(k.l)-Y(k.h))/2+6),ci*5+2,col,2,0.85);chalkText(t({cdlHammer:'kHammer',cdlStar:'kStar',cdlBullEng:'kEngulf',cdlBearEng:'kEngulf',cdlDoji:'kDoji'}[cd.text]||'kDoji'),X(ci),Y(k.h)-15,col,ci*5+3,10,'center');P.add('candle');}   // 7 candlestick
+ for(let k=Math.max(0,highs.length-2);k<highs.length;k++){const s=highs[k];if(!vis(s.i))continue;chalkText(k>0&&s.p>highs[k-1].p?'HH':'LH',X(s.i),Y(s.p)-12,CH,s.i*7+1,10,'center');}   // 8 structure labels
+ for(let k=Math.max(0,lows.length-2);k<lows.length;k++){const s=lows[k];if(!vis(s.i))continue;chalkText(k>0&&s.p>lows[k-1].p?'HL':'LL',X(s.i),Y(s.p)+13,CH,s.i*7+3,10,'center');}
+ if(highs.length||lows.length)P.add('struct');
+ const rsi=byId('rsi'),roc=byId('roc');chalkText('RSI '+geo.r+(rsi.state<0?' !':rsi.state>0?' ✓':'')+'   MACD '+(geo.macdUp?'↑':'↓')+'   ROC '+(roc.val||'0.0%'),x0+padL+4,y0+16,CH,3,12);P.add('note');}   // 9-10 oscillator note
+
 function drawChart(x0,y0,w,h){if(Market.candles.length<2)return;const padR=62,padL=10,rightX=x0+w-padR,cw=K*pxPerTick,visible=Math.ceil((rightX-(x0+padL))/cw)+1;
  const C=Market.candles,CN=C.length,candles=[];for(let c=0;c<=visible&&CN-1-c>=0;c++){const k=C[CN-1-c];candles.push({o:k.o,c:k.c,h:k.h,l:k.l,xr:rightX-c*cw});}
  let hi=-Infinity,lo=Infinity;for(const cd of candles){if(cd.h>hi)hi=cd.h;if(cd.l<lo)lo=cd.l;}
@@ -229,6 +279,7 @@ function drawChart(x0,y0,w,h){if(Market.candles.length<2)return;const padR=62,pa
  for(let i=1;i<=4;i++){const p=viewLo+(viewHi-viewLo)*i/5,y=Y(p);ctx.strokeStyle=COL.grid;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x0+padL,y);ctx.lineTo(rightX+4,y);ctx.stroke();text(p.toFixed(2),x0+padL+2,y-7,'11px '+FONT,COL.faint,'left','middle');}
  for(const cd of candles){const up=cd.c>=cd.o,bw=Math.max(2,cw-2),x=cd.xr-bw,yo=Y(cd.o),yc=Y(cd.c);ctx.fillStyle=up?COL.up:COL.dn;
   ctx.fillRect(x+bw/2-0.75,Y(cd.h),1.5,Math.max(1,Y(cd.l)-Y(cd.h)));ctx.fillRect(x,Math.min(yo,yc),bw,Math.max(1.5,Math.abs(yo-yc)));}
+ drawChalkTA(Y,rightX,cw,padL,x0,y0);
  const p=Market.price,py=Y(p);G.px=rightX;G.py=py;
  ctx.setLineDash([4,4]);ctx.strokeStyle='rgba(255,255,255,0.35)';ctx.beginPath();ctx.moveTo(x0+padL,py);ctx.lineTo(rightX+4,py);ctx.stroke();
  if(G.pos){const e=G.pos.entry,yl=Y(G.pos.liqPrice);
@@ -249,17 +300,11 @@ function drawHUD(){const W=vw,m=14,eq=START_EQ+G.score;
  text(t('time'),W-m,44,'11px '+FONT,COL.faint,'right','middle');
  const by=62,bh=10,bx=m,bw=W-2*m,tg=target();rr(bx,by,bw,bh,5);ctx.fillStyle='rgba(255,255,255,0.1)';ctx.fill();
  const fr=clamp(G.dayPnl/tg,0,1);if(fr>0){rr(bx,by,Math.max(bh,bw*fr),bh,5);ctx.fillStyle=COL.up;ctx.fill();}
- text(t('target')+' '+money(tg,true),bx,by+bh+12,'12px '+FONT,COL.dim,'left','middle');text(money(G.dayPnl,true),bx+bw,by+bh+12,'bold 12px '+FONT,G.dayPnl>=0?COL.up:COL.dn,'right','middle');}
+ text(t('target')+' '+money(tg,true),bx,by+bh+12,'12px '+FONT,COL.dim,'left','middle');text(money(G.dayPnl,true),bx+bw,by+bh+12,'bold 12px '+FONT,G.dayPnl>=0?COL.up:COL.dn,'right','middle');
+ if(G.stats.trades<3)text(G.pos?t('releaseHint'):t('holdHint'),W/2,vh-20,'13px '+FONT,COL.dim,'center','middle');}
 
-function drawTAStrip(){const W=vw,H=vh,m=14,top=H-70,sigs=G.ta||[];
- let tip=null;for(const k of TA_PRIO){const s=sigs.find(x=>x.text===k);if(s){tip=s;break;}}
- if(!tip&&G.stats.trades<3)tip={state:0,text:'__hold'};
- if(tip){const str=tip.text==='__hold'?(G.pos?t('releaseHint'):t('holdHint')):(tip.state<0?'⚠ ':'▲ ')+t(tip.text);text(str,W/2,top+11,'bold 13px '+FONT,tip.state<0?COL.dn:tip.state>0?COL.up:COL.dim,'center','middle');}
- else text(t('taNone'),W/2,top+11,'13px '+FONT,COL.dim,'center','middle');
- const gap=4,bw=(W-2*m-gap*4)/5,bh=20,fs=W<360?10:11;
- sigs.forEach((s,i)=>{const col=i%5,row=Math.floor(i/5),x=m+col*(bw+gap),y=top+22+row*(bh+gap);G.buttons.push({id:'ta:'+i,x,y,w:bw,h:bh,primary:false});
-  rr(x,y,bw,bh,5);ctx.fillStyle=s.state>0?COL.up:s.state<0?COL.dn:'rgba(255,255,255,0.08)';ctx.fill();
-  text(TA_ABBR[s.id]+(s.val?' '+s.val:''),x+bw/2,y+bh/2+1,'bold '+fs+'px '+FONT,s.state?'#06131a':COL.dim,'center','middle');});}
+function drawCombo(){const W=vw;if(G.combo<2)return;const hot=G.combo%COMBO_CRACK===0,col=hot?COL.dn:G.combo>=COMBO_CRACK-1?COL.amber:COL.text,sc=1+0.6*G.comboPop,label='×'+G.combo+' '+(hot?t('maxCombo'):t('combo'));
+ ctx.save();ctx.translate(W/2,138);ctx.scale(sc,sc);ctx.font='bold 24px '+FONT;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='rgba(0,0,0,0.6)';ctx.fillText(label,2,2);ctx.fillStyle=col;ctx.fillText(label,0,0);ctx.restore();}
 
 function drawGuide(){const W=vw,H=vh,s=Math.min(1,W/380,H/560);dim(0.72);
  G.buttons.push({id:'guideClose',x:0,y:0,w:W,h:H,primary:true});
@@ -304,12 +349,13 @@ function drawCard(){const W=vw,H=vh,cw=Math.min(W-40,380),s=Math.min(1,W/380);le
 
 function drawToast(){if(G.toastT<=0)return;const a=clamp(G.toastT/0.4,0,1);ctx.globalAlpha=a;ctx.font='13px '+FONT;const w=ctx.measureText(G.toast).width+28;rr(vw/2-w/2,vh-98,w,32,16);ctx.fillStyle='rgba(0,0,0,0.78)';ctx.fill();text(G.toast,vw/2,vh-82,'13px '+FONT,COL.text,'center','middle');ctx.globalAlpha=1;}
 
-function render(){const W=vw,H=vh;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle=COL.bg;ctx.fillRect(0,0,W,H);G.buttons=[];
+function render(){const W=vw,H=vh;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle=COL.bg;ctx.fillRect(0,0,W,H);G.buttons=[];G.chalkDrawn=0;G.chalkPatterns=new Set();
  ctx.save();if(G.shake>0)ctx.translate((Math.random()-0.5)*G.shake*10,(Math.random()-0.5)*G.shake*10);
- const stripH=G.state==='PLAYING'?70:0,hudH=G.state==='PLAYING'?104:0;drawChart(0,hudH,W,H-hudH-stripH);
- if(G.state==='PLAYING'){drawHUD();drawTAStrip();}else{if(!THUMB)dim(0.55);if(G.state==='TITLE')drawTitle();else drawCard();}
+ const hudH=G.state==='PLAYING'?104:0;drawChart(0,hudH,W,H-hudH);
+ if(G.state==='PLAYING'){drawHUD();drawCombo();}else{if(!THUMB)dim(0.55);if(G.state==='TITLE')drawTitle();else drawCard();}
  if(G.guide)drawGuide();
  for(const p of G.particles){const a=1-p.t/p.life;ctx.globalAlpha=a;ctx.fillStyle=p.color;ctx.fillRect(p.x-2,p.y-2,4,4);}ctx.globalAlpha=1;ctx.restore();
+ drawCracks();
  if(G.flash>0){ctx.fillStyle='rgba(255,60,90,'+(G.flash*0.35)+')';ctx.fillRect(0,0,W,H);}
  drawToast();}
 
@@ -342,7 +388,7 @@ window.addEventListener('keyup',e=>{if((e.code==='Space'||e.code==='Enter')&&G.h
 const THUMB=/[?&]thumb=1/.test(location.search);
 window.__hodl={G,Market,TA,SDK,Save,Audio,startRun,nextDay,dayClear:()=>{G.dayPnl=target();dayClear();},dayTimeout,gameOver,liquidate,openPos,closePos,onPause,onResume,
  get paused(){return paused;},get busy(){return busy;},get booted(){return booted;},get lang(){return LANG;},set lang(v){LANG=v;}};
-(async function boot(){resize();Market.reset(1);G.ta=TA.compute(Market.candles);if(THUMB){G.pos={entry:Market.price*0.997,base:START_EQ,liq:START_EQ*LIQ_FRAC,liqPrice:Market.price*0.997*(1-LIQ_FRAC/LEV)};}render();SDK.firstFrameReady();
+(async function boot(){resize();Market.reset(1);{const A=TA.analyze(Market.candles);G.ta=A.sigs;G.geo=A.geo;}if(THUMB){G.pos={entry:Market.price*0.997,base:START_EQ,liq:START_EQ*LIQ_FRAC,liqPrice:Market.price*0.997*(1-LIQ_FRAC/LEV)};}render();SDK.firstFrameReady();
  LANG=pickLang(await SDK.getLanguage());await Save.load();G.best=Save.data.best;if(!SDK.inEnv)Audio.userMuted=!!Save.data.muted;
  SDK.initSystem();Audio.sync();booted=true;render();SDK.gameReady();startLoop();})();
 })();
