@@ -47,7 +47,7 @@ adLocal:'广告只在 YouTube 内播放',adNA:'暂时没有广告',loading:'加�
 };
 let LANG='en';
 const t=(k,v)=>{let s=(STR[LANG]&&STR[LANG][k])||STR.en[k]||k;if(v)for(const key in v)s=s.replace(new RegExp('\\{'+key+'\\}','g'),()=>v[key]);return s;};
-const pickLang=tag=>{if(!tag)return 'zhHant';tag=String(tag).toLowerCase();if(tag.indexOf('zh')===0)return /hant|hk|tw|mo/.test(tag)?'zhHant':'zhHans';return 'en';};
+const pickLang=tag=>{if(!tag)return 'en';tag=String(tag).toLowerCase();if(tag.indexOf('zh')===0)return /hant|hk|tw|mo/.test(tag)?'zhHant':'zhHans';return 'en';};
 
 /* ================= helpers ================= */
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
