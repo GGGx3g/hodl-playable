@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>HODL! — Ride the Pump</title>
+<style>
+html,body{margin:0;height:100%;background:#0b1020;overflow:hidden}
+#c{display:block;width:100vw;height:100vh;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;cursor:crosshair}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<!-- YouTube Playables SDK: MUST load before game code. Runs as a no-op outside YouTube. -->
+<script src="https://www.youtube.com/game_api/v1"></script>
+<script>
+(function(){
+'use strict';
+/* ================= constants ================= */
+const TICK_HZ=30,TICK=1/TICK_HZ,K=8,MAX_TICKS=2400,DAY_TIME=40,LEV=5,LIQ_FRAC=0.15,START_EQ=10000,LIVES=3;
+const FONT='system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,"PingFang HK","Microsoft JhengHei","Noto Sans CJK TC","Noto Sans CJK SC",sans-serif';
+const COL={bg:'#0b1020',grid:'rgba(255,255,255,0.06)',up:'#27d17a',dn:'#ff4d6d',amber:'#ffb547',text:'#e8ecf5',dim:'rgba(232,236,245,0.62)',faint:'rgba(232,236,245,0.35)',card:'rgba(13,19,38,0.94)',line:'rgba(255,255,255,0.14)',btn:'#1c2540',btnPr:'#1f9d5c',dark:'#06131a'};
+
+/* ================= i18n ================= */
+const STR={
+en:{title:'HODL!',sub:'Ride the pump. Exit before the dump.',play:'Play',cont:'Continue · Day {n}',newGame:'New game',best:'Best',
+how1:'Press & hold anywhere = open a LONG position',how2:'Release = close it and keep the profit',how3:'Reach the daily target before the clock runs out',how4:'A crash while you hold = liquidated. 3 strikes → game over.',
+day:'Day {n}',target:'Target',holdHint:'Press & hold = BUY',releaseHint:'Release = SELL',long:'LONG',liq:'LIQ',
+clearT:'Day {n} cleared!',clearS:'Profit today: {x}',trades:'{n} trades · best +${b}',next:'Next day',
+failT:'Target missed',failS:'Lives left: {n}',retry:'Retry day',
+overT:'Out of the game',overS:'You reached Day {n}',score:'Score',watchAd:'▶ Watch ad · +1 life & continue',again:'Play again',
+adLocal:'Ads only play inside YouTube',adNA:'Ad not available right now',loading:'Loading…',langBtn:'中文',sndOn:'Sound: on',sndOff:'Sound: off',time:'TIME'},
+zhHant:{title:'HODL!',sub:'升勢上車，插水前走人。',play:'開始',cont:'繼續 · 第 {n} 日',newGame:'重新開始',best:'最佳',
+how1:'按住畫面任何位置 = 開長倉',how2:'放手 = 平倉食糊',how3:'限時內達到當日目標',how4:'持倉期間撞正插水 = 爆倉。三次就出局。',
+day:'第 {n} 日',target:'目標',holdHint:'按住 = 買入',releaseHint:'放手 = 沽出',long:'長倉',liq:'爆倉線',
+clearT:'第 {n} 日收市獲利！',clearS:'今日盈利：{x}',trades:'{n} 手 · 最佳 +${b}',next:'下一日',
+failT:'達唔到目標',failS:'剩餘命數：{n}',retry:'重試今日',
+overT:'爆倉出局',overS:'去到第 {n} 日',score:'得分',watchAd:'▶ 睇廣告 · +1 條命繼續',again:'再玩過',
+adLocal:'廣告只喺 YouTube 內播放',adNA:'暫時冇廣告',loading:'載入中…',langBtn:'EN',sndOn:'聲音：開',sndOff:'聲音：關',time:'時間'},
+zhHans:{title:'HODL!',sub:'升势上车，插水前走人。',play:'开始',cont:'继续 · 第 {n} 日',newGame:'重新开始',best:'最佳',
+how1:'按住画面任何位置 = 开多仓',how2:'松手 = 平仓获利',how3:'限时内达到当日目标',how4:'持仓期间撞上插水 = 爆仓。三次就出局。',
+day:'第 {n} 日',target:'目标',holdHint:'按住 = 买入',releaseHint:'松手 = 卖出',long:'多仓',liq:'爆仓线',
+clearT:'第 {n} 日收市获利！',clearS:'今日盈利：{x}',trades:'{n} 笔 · 最佳 +${b}',next:'下一日',
+failT:'达不到目标',failS:'剩余命数：{n}',retry:'重试今日',
+overT:'爆仓出局',overS:'去到第 {n} 日',score:'得分',watchAd:'▶ 看广告 · +1 条命继续',again:'再玩',
+adLocal:'广告只在 YouTube 内播放',adNA:'暂时没有广告',loading:'加载中…',langBtn:'EN',sndOn:'声音：开',sndOff:'声音：关',time:'时间'}
+};
+let LANG='en';
+const t=(k,v)=>{let s=(STR[LANG]&&STR[LANG][k])||STR.en[k]||k;if(v)for(const key in v)s=s.replace(new RegExp('\\{'+key+'\\}','g'),()=>v[key]);return s;};
+const pickLang=tag=>{if(!tag)return 'zhHant';tag=String(tag).toLowerCase();if(tag.indexOf('zh')===0)return /hant|hk|tw|mo/.test(tag)?'zhHant':'zhHans';return 'en';};
+
+/* ================= helpers ================= */
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+const gauss=()=>{let u=0,v=0;while(u===0)u=Math.random();while(v===0)v=Math.random();return clamp(Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v),-3.5,3.5);};
+const fmtInt=v=>String(Math.abs(Math.round(v))).replace(/\B(?=(\d{3})+(?!\d))/g,',');
+const money=(v,sign)=>(v<0?'−':(sign&&v>0?'+':''))+'$'+fmtInt(v);
+const mmss=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');};
+
+/* ================= Playables SDK wrapper (all no-ops outside YouTube) ================= */
+const SDK={inEnv:typeof ytgame!=='undefined'&&!!ytgame.IN_PLAYABLES_ENV,loaded:false,audioEnabled:true,
+ firstFrameReady(){if(this.inEnv){try{ytgame.game.firstFrameReady();}catch(e){}}},
+ gameReady(){if(this.inEnv){try{ytgame.game.gameReady();}catch(e){}}},
+ async loadData(){if(!this.inEnv)return null;try{return await ytgame.game.loadData();}catch(e){return null;}},
+ async saveData(s){if(!this.inEnv||!this.loaded)return;try{await ytgame.game.saveData(s);}catch(e){}},
+ async sendScore(v){if(!this.inEnv)return;try{await ytgame.engagement.sendScore({value:v});}catch(e){}},
+ async interstitial(){if(!this.inEnv){toast(t('adLocal'));return false;}try{await ytgame.ads.requestInterstitialAd();return true;}catch(e){return false;}},
+ async rewarded(id){if(!this.inEnv){toast(t('adLocal'));return false;}try{return !!(await ytgame.ads.requestRewardedAd(id));}catch(e){return false;}},
+ async getLanguage(){if(!this.inEnv)return null;try{return await ytgame.system.getLanguage();}catch(e){return null;}},
+ initSystem(){if(!this.inEnv)return;try{this.audioEnabled=!!ytgame.system.isAudioEnabled();ytgame.system.onAudioEnabledChange(on=>{SDK.audioEnabled=!!on;Audio.sync();});ytgame.system.onPause(onPause);ytgame.system.onResume(onResume);}catch(e){}}
+};
+
+/* ================= save (cloud inside YouTube, localStorage otherwise) ================= */
+const Save={data:{v:1,best:0,run:null,muted:false},
+ async load(){let raw=null;if(SDK.inEnv){raw=await SDK.loadData();SDK.loaded=true;}else{try{raw=localStorage.getItem('hodl_save_v1');}catch(e){}}
+  try{const d=JSON.parse(raw);if(d&&typeof d==='object'){this.data=Object.assign(this.data,d);}}catch(e){}
+  const d=this.data;d.best=Number.isFinite(d.best)?Math.max(0,Math.floor(d.best)):0;d.muted=!!d.muted;
+  const r=d.run;d.run=(r&&Number.isFinite(r.day)&&Number.isFinite(r.score)&&Number.isFinite(r.lives))?{day:Math.max(1,Math.floor(r.day)),score:r.score,lives:clamp(Math.floor(r.lives),1,LIVES),contUsed:!!r.contUsed}:null;},
+ async save(){const s=JSON.stringify(this.data);if(SDK.inEnv){await SDK.saveData(s);}else{try{localStorage.setItem('hodl_save_v1',s);}catch(e){}}}
+};
+
+/* ================= audio (WebAudio synth, follows YouTube audio setting) ================= */
+const Audio={ctx:null,master:null,userMuted:false,ytMuted:false,
+ get muted(){return this.userMuted||this.ytMuted;},
+ sync(){this.ytMuted=!SDK.audioEnabled;},
+ unlock(){if(this.ctx){if(this.ctx.state==='suspended')this.ctx.resume().catch(function(){});return;}const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+  try{this.ctx=new AC();this.master=this.ctx.createGain();this.master.gain.value=0.5;this.master.connect(this.ctx.destination);}catch(e){}},
+ tone(f,dur,type,vol,delay,slide){if(!this.ctx||this.muted)return;const t0=this.ctx.currentTime+(delay||0);const o=this.ctx.createOscillator(),g=this.ctx.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t0);if(slide)o.frequency.exponentialRampToValueAtTime(slide,t0+dur);
+  g.gain.setValueAtTime(0.0001,t0);g.gain.linearRampToValueAtTime(vol||0.3,t0+0.012);g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);o.connect(g);g.connect(this.master);o.start(t0);o.stop(t0+dur+0.03);},
+ noise(dur,vol){if(!this.ctx||this.muted)return;const n=Math.floor(this.ctx.sampleRate*dur),b=this.ctx.createBuffer(1,n,this.ctx.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n);
+  const s=this.ctx.createBufferSource(),g=this.ctx.createGain();s.buffer=b;g.gain.value=vol||0.2;s.connect(g);g.connect(this.master);s.start();},
+ open(){this.tone(520,0.08,'square',0.12);},
+ closeProfit(){this.tone(660,0.1,'sine',0.22);this.tone(990,0.14,'sine',0.22,0.09);},
+ closeLoss(){this.tone(220,0.18,'triangle',0.22,0,160);},
+ liquidate(){this.tone(220,0.45,'sawtooth',0.28,0,50);this.noise(0.3,0.18);},
+ dayClear(){[523,659,784,1046].forEach((f,i)=>this.tone(f,0.18,'sine',0.22,i*0.09));},
+ gameOver(){[392,330,262].forEach((f,i)=>this.tone(f,0.3,'triangle',0.22,i*0.22));},
+ tick(){this.tone(880,0.05,'square',0.07);},
+ click(){this.tone(700,0.05,'square',0.08);}
+};
+
+/* ================= market model ================= */
+let viewHi=0,viewLo=0;
+const Market={price:100,ticks:[],count:0,regime:'CHOP',regimeLeft:0,event:null,eventLeft:0,gap:0,level:1,
+ reset(level){this.price=100;this.ticks=[];this.count=0;this.regime='CHOP';this.regimeLeft=120;this.event=null;this.eventLeft=0;this.gap=0;this.level=level||1;viewHi=0;viewLo=0;for(let i=0;i<MAX_TICKS;i++)this.step();},
+ gainOver(n){const a=this.ticks;if(a.length<=n)return 0;return a[a.length-1]/a[a.length-1-n]-1;},
+ step(){
+  if(--this.regimeLeft<=0||Math.random()<1/180){this.regime=['BULL','BULL','CHOP','CHOP','BEAR'][Math.floor(Math.random()*5)];this.regimeLeft=60+Math.floor(Math.random()*240);}
+  let mu=0,sg=0.0017;if(this.regime==='BULL'){mu=0.00022;sg=0.0011;}else if(this.regime==='BEAR'){mu=-0.00022;sg=0.0011;}
+  let ev=0;
+  if(this.event){ev=this.event==='CRASH'?-0.0026:0.0021;if(this.gap){ev-=this.gap;this.gap=0;}if(--this.eventLeft<=0)this.event=null;}
+  else{const eup=Math.min(3,Math.max(this.gainOver(90)*40,this.gainOver(180)*20,0));const pCrash=(1/700)*(1+0.2*(this.level-1))*(1+eup);
+   if(Math.random()<pCrash){this.event='CRASH';this.eventLeft=18+Math.floor(Math.random()*12);this.gap=Math.random()<0.35?0.008+Math.random()*0.004:0;}else if(Math.random()<1/500){this.event='PUMP';this.eventLeft=12+Math.floor(Math.random()*8);}}
+  this.price*=Math.exp(mu+sg*gauss()+ev);this.ticks.push(this.price);this.count++;if(this.ticks.length>MAX_TICKS)this.ticks.shift();
+ }};
+
+/* ================= game state ================= */
+const G={state:'TITLE',day:1,lives:LIVES,score:0,dayPnl:0,dayStartEq:START_EQ,best:0,pos:null,timer:DAY_TIME,lastTickSec:-1,contUsed:false,
+ shake:0,flash:0,particles:[],px:0,py:0,toast:null,toastT:0,buttons:[],pressed:null,holdInput:false,stats:{trades:0,bestTrade:0,liq:0}};
+let paused=false,busy=false,booted=false,rafId=0,lastTs=0,acc=0;
+const target=()=>Math.round(Math.max(1000,G.dayStartEq)*Math.min(0.6,0.15+0.05*(G.day-1)));
+const pnlNow=()=>G.pos?G.pos.base*LEV*(Market.price/G.pos.entry-1):0;
+function toast(msg){G.toast=msg;G.toastT=2.6;}
+function openPos(){if(G.pos||G.state!=='PLAYING'||busy)return;const base=Math.max(1000,START_EQ+G.score);G.pos={entry:Market.price,base,liq:base*LIQ_FRAC,liqPrice:Market.price*(1-LIQ_FRAC/LEV)};Audio.open();}
+function closePos(){if(!G.pos)return;const pnl=pnlNow();G.pos=null;realize(pnl);if(pnl>=0)Audio.closeProfit();else Audio.closeLoss();spawn(pnl>=0?18:10,pnl>=0?COL.up:COL.dn);}
+function realize(pnl,noClear){G.score+=pnl;G.dayPnl+=pnl;G.stats.trades++;if(pnl>G.stats.bestTrade)G.stats.bestTrade=pnl;if(!noClear&&G.state==='PLAYING'&&G.dayPnl>=target())dayClear();}
+function checkPos(){if(!G.pos)return;if(pnlNow()<=-G.pos.liq)liquidate();}
+function liquidate(){const L=G.pos.liq;G.pos=null;realize(-L,true);G.lives--;G.stats.liq++;G.shake=1;G.flash=1;Audio.liquidate();spawn(40,COL.dn,G.px,G.py);if(G.lives<=0)gameOver();else if(G.dayPnl>=target())dayClear();}
+function updateBest(){const s=Math.floor(G.score);if(s>G.best)G.best=s;Save.data.best=G.best;}
+function dayClear(){G.state='DAY_CLEAR';G.pos=null;updateBest();Save.data.run={day:G.day+1,score:G.score,lives:G.lives,contUsed:G.contUsed};Save.save();SDK.sendScore(G.best);Audio.dayClear();spawn(40,COL.up,G.px,G.py);}
+function dayTimeout(){if(G.pos)closePos();if(G.state!=='PLAYING')return;G.lives--;Audio.closeLoss();G.shake=0.5;if(G.lives<=0)gameOver();else G.state='DAY_FAILED';}
+function gameOver(){G.state='GAME_OVER';G.pos=null;updateBest();Save.data.run=null;Save.save();SDK.sendScore(G.best);Audio.gameOver();}
+function resetDayCounters(){G.dayPnl=0;G.dayStartEq=Math.max(1000,START_EQ+G.score);G.timer=DAY_TIME;G.lastTickSec=-1;G.pos=null;G.stats={trades:0,bestTrade:0,liq:0};}
+function startRun(cont){if(busy)return;const r=cont?Save.data.run:null;
+ if(r){G.day=r.day;G.score=r.score;G.lives=r.lives;G.contUsed=r.contUsed;Market.level=G.day;}
+ else{G.day=1;G.score=0;G.lives=LIVES;G.contUsed=false;Market.reset(1);if(Save.data.run){Save.data.run=null;Save.save();}}
+ resetDayCounters();G.state='PLAYING';Audio.unlock();}
+function nextDay(){G.day++;Market.level=G.day;resetDayCounters();G.state='PLAYING';}
+function retryDay(){resetDayCounters();G.state='PLAYING';}
+function revive(){G.lives=1;G.contUsed=true;resetDayCounters();G.state='PLAYING';Save.data.run={day:G.day,score:G.score,lives:1,contUsed:true};Save.save();}
+function spawn(n,color,x,y){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,sp=60+Math.random()*160;G.particles.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-60,life:0.6+Math.random()*0.4,t:0,color});}}
+
+async function onButton(id){if(busy)return;Audio.unlock();Audio.click();
+ if(id==='play')return startRun(false);
+ if(id==='continue')return startRun(true);
+ if(id==='new'){Save.data.run=null;Save.save();return startRun(false);}
+ if(id==='retry')return retryDay();
+ if(id==='next'){busy=true;await SDK.interstitial();busy=false;return nextDay();}
+ if(id==='again'){busy=true;await SDK.interstitial();busy=false;return startRun(false);}
+ if(id==='revive'){busy=true;const ok=await SDK.rewarded('continue-1-life');busy=false;if(ok)revive();else toast(t('adNA'));return;}
+ if(id==='lang'){LANG=LANG==='en'?'zhHant':'en';return;}
+ if(id==='mute'){Audio.userMuted=!Audio.userMuted;Save.data.muted=Audio.userMuted;Save.save();return;}}
+
+/* ================= simulation tick (fixed 30 Hz) ================= */
+function tick(){Market.step();if(G.state!=='PLAYING')return;checkPos();if(G.state!=='PLAYING')return;
+ G.timer-=TICK;const s=Math.ceil(G.timer);if(G.timer<=5&&s!==G.lastTickSec){G.lastTickSec=s;if(G.timer>0)Audio.tick();}if(G.timer<=0)dayTimeout();}
+function updateFx(dt){G.shake=Math.max(0,G.shake-dt*2.5);G.flash=Math.max(0,G.flash-dt*2);if(G.toastT>0)G.toastT-=dt;
+ for(const p of G.particles){p.t+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=200*dt;}G.particles=G.particles.filter(p=>p.t<p.life);if(G.particles.length>300)G.particles.splice(0,G.particles.length-300);}
+
+/* ================= rendering ================= */
+const canvas=document.getElementById('c');const ctx=canvas.getContext('2d');let vw=0,vh=0,dpr=1,pxPerTick=2;
+function resize(){dpr=Math.min(2,window.devicePixelRatio||1);vw=window.innerWidth;vh=window.innerHeight;canvas.width=Math.round(vw*dpr);canvas.height=Math.round(vh*dpr);canvas.style.width=vw+'px';canvas.style.height=vh+'px';ctx.setTransform(dpr,0,0,dpr,0,0);pxPerTick=clamp(vw/240,1.2,3.2);}
+window.addEventListener('resize',resize);
+function text(s,x,y,font,fill,align,baseline){ctx.font=font;ctx.fillStyle=fill;ctx.textAlign=align||'left';ctx.textBaseline=baseline||'alphabetic';ctx.fillText(s,x,y);}
+function rr(x,y,w,h,r){r=Math.min(r,w/2,h/2);ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+function tag(x,y,s,fg,bg){ctx.font='bold 12px '+FONT;const w=ctx.measureText(s).width+12,h=20;rr(x,y-h/2,w,h,5);ctx.fillStyle=bg;ctx.fill();text(s,x+6,y+1,'bold 12px '+FONT,fg,'left','middle');return w;}
+function button(id,label,x,y,w,h,o){o=o||{};G.buttons.push({id,x,y,w,h,primary:!!o.primary});const pr=G.pressed===id;rr(x,y,w,h,Math.min(14,h/2));
+ if(o.primary){ctx.fillStyle=pr?COL.btnPr:COL.up;ctx.fill();text(label,x+w/2,y+h/2+1,'bold '+(o.fs||18)+'px '+FONT,COL.dark,'center','middle');}
+ else{ctx.fillStyle=pr?'#141b30':COL.btn;ctx.fill();ctx.strokeStyle=COL.line;ctx.lineWidth=1;ctx.stroke();text(label,x+w/2,y+h/2+1,'bold '+(o.fs||18)+'px '+FONT,o.danger?COL.dn:COL.text,'center','middle');}}
+function hitButton(x,y){for(let i=G.buttons.length-1;i>=0;i--){const b=G.buttons[i];if(x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h)return b;}return null;}
+function dim(a){ctx.fillStyle='rgba(11,16,32,'+a+')';ctx.fillRect(0,0,vw,vh);}
+
+function drawChart(x0,y0,w,h){const T=Market.ticks,n=T.length;if(n<2)return;const padR=62,padL=10,rightX=x0+w-padR,cw=K*pxPerTick,visible=Math.ceil((rightX-(x0+padL))/cw)+1,off=Market.count-n,last=Market.count-1,formStart=last-(last%K);
+ const candles=[];for(let c=0;c<=visible;c++){const start=formStart-c*K,end=start+K-1,i1=Math.min(end-off,n-1),i0=Math.max(0,start-off);if(i1<0)break;let hi=-Infinity,lo=Infinity;for(let i=i0;i<=i1;i++){const p=T[i];if(p>hi)hi=p;if(p<lo)lo=p;}candles.push({o:T[i0],c:T[i1],h:hi,l:lo,xr:rightX-c*cw});}
+ let hi=-Infinity,lo=Infinity;for(const cd of candles){if(cd.h>hi)hi=cd.h;if(cd.l<lo)lo=cd.l;}
+ if(G.pos){hi=Math.max(hi,G.pos.entry);lo=Math.min(lo,G.pos.liqPrice);}
+ const mid=(hi+lo)/2,minR=mid*0.012;if(hi-lo<minR){hi=mid+minR/2;lo=mid-minR/2;}const pad=(hi-lo)*0.15;hi+=pad;lo-=pad;
+ if(!viewHi){viewHi=hi;viewLo=lo;}viewHi+=(hi-viewHi)*0.2;viewLo+=(lo-viewLo)*0.2;
+ const Y=p=>y0+h-(p-viewLo)/(viewHi-viewLo)*h;
+ ctx.save();ctx.beginPath();ctx.rect(x0,y0,w,h);ctx.clip();
+ ctx.font='11px '+FONT;
+ for(let i=1;i<=4;i++){const p=viewLo+(viewHi-viewLo)*i/5,y=Y(p);ctx.strokeStyle=COL.grid;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x0+padL,y);ctx.lineTo(rightX+4,y);ctx.stroke();text(p.toFixed(2),x0+padL+2,y-7,'11px '+FONT,COL.faint,'left','middle');}
+ for(const cd of candles){const up=cd.c>=cd.o,bw=Math.max(2,cw-2),x=cd.xr-bw,yo=Y(cd.o),yc=Y(cd.c);ctx.fillStyle=up?COL.up:COL.dn;
+  ctx.fillRect(x+bw/2-0.75,Y(cd.h),1.5,Math.max(1,Y(cd.l)-Y(cd.h)));ctx.fillRect(x,Math.min(yo,yc),bw,Math.max(1.5,Math.abs(yo-yc)));}
+ const p=Market.price,py=Y(p);G.px=rightX;G.py=py;
+ ctx.setLineDash([4,4]);ctx.strokeStyle='rgba(255,255,255,0.35)';ctx.beginPath();ctx.moveTo(x0+padL,py);ctx.lineTo(rightX+4,py);ctx.stroke();
+ if(G.pos){const e=G.pos.entry,yl=Y(G.pos.liqPrice);
+  ctx.lineWidth=2;ctx.strokeStyle=COL.amber;ctx.beginPath();ctx.moveTo(x0+padL,Y(e));ctx.lineTo(rightX+4,Y(e));ctx.stroke();
+  ctx.strokeStyle='rgba(255,77,109,0.95)';ctx.beginPath();ctx.moveTo(x0+padL,yl);ctx.lineTo(rightX+4,yl);ctx.stroke();ctx.setLineDash([]);ctx.lineWidth=1;
+  text(t('long')+' @ '+e.toFixed(2),x0+padL+4,Y(e)-11,'bold 11px '+FONT,COL.amber,'left','middle');text(t('liq')+' '+G.pos.liqPrice.toFixed(2),x0+padL+4,yl+12,'bold 11px '+FONT,COL.dn,'left','middle');
+  ctx.strokeStyle='rgba(255,181,71,0.55)';ctx.lineWidth=2;rr(x0+3,y0+3,w-6,h-6,12);ctx.stroke();ctx.lineWidth=1;}
+ ctx.setLineDash([]);ctx.restore();
+ tag(rightX+6,py,p.toFixed(2),COL.text,'#1c2540');
+ if(G.pos){const pnl=pnlNow();tag(rightX+6,py+24,money(pnl,true),COL.dark,pnl>=0?COL.up:COL.dn);}}
+
+function drawHUD(){const W=vw,m=14,eq=START_EQ+G.score;
+ text(t('day',{n:G.day}),m,22,'bold 16px '+FONT,COL.text,'left','middle');
+ for(let i=0;i<LIVES;i++){rr(m+i*19,36,15,10,3);ctx.fillStyle=i<G.lives?COL.up:'rgba(255,255,255,0.12)';ctx.fill();}
+ text('$'+fmtInt(eq),W/2,22,'bold 28px '+FONT,COL.text,'center','middle');
+ text(money(G.score,true),W/2,46,'600 13px '+FONT,G.score>=0?COL.up:COL.dn,'center','middle');
+ text(mmss(G.timer),W-m,22,'bold 24px '+FONT,G.timer<=5?COL.dn:COL.text,'right','middle');
+ text(t('time'),W-m,44,'11px '+FONT,COL.faint,'right','middle');
+ const by=62,bh=10,bx=m,bw=W-2*m,tg=target();rr(bx,by,bw,bh,5);ctx.fillStyle='rgba(255,255,255,0.1)';ctx.fill();
+ const fr=clamp(G.dayPnl/tg,0,1);if(fr>0){rr(bx,by,Math.max(bh,bw*fr),bh,5);ctx.fillStyle=COL.up;ctx.fill();}
+ text(t('target')+' '+money(tg,true),bx,by+bh+12,'12px '+FONT,COL.dim,'left','middle');text(money(G.dayPnl,true),bx+bw,by+bh+12,'bold 12px '+FONT,G.dayPnl>=0?COL.up:COL.dn,'right','middle');
+ if(G.stats.trades<5)text(G.pos?t('releaseHint'):t('holdHint'),W/2,vh-20,'13px '+FONT,COL.dim,'center','middle');}
+
+function drawTitle(){const W=vw,H=vh,cx=W/2,s=Math.min(1,W/380),fs=Math.round(64*s);
+ ctx.font='bold '+fs+'px '+FONT;const w1=ctx.measureText('HODL').width,w2=ctx.measureText('!').width,x0=cx-(w1+w2)/2;
+ text('HODL',x0,H*0.28,'bold '+fs+'px '+FONT,COL.text,'left','middle');text('!',x0+w1,H*0.28,'bold '+fs+'px '+FONT,COL.amber,'left','middle');
+ text(t('sub'),cx,H*0.28+44*s,Math.round(16*s)+'px '+FONT,COL.dim,'center','middle');
+ if(G.best>0)text(t('best')+' '+money(G.best,true),cx,H*0.28+70*s,'600 14px '+FONT,COL.amber,'center','middle');
+ if(THUMB)return; /* key-art mode for store thumbnails: title + live chart only */
+ [t('how1'),t('how2'),t('how3'),t('how4')].forEach((l,i)=>text(l,cx,H*0.28+104*s+i*20*s,Math.round(13*s)+'px '+FONT,COL.dim,'center','middle'));
+ if(!booted){text(t('loading'),cx,H*0.78,'14px '+FONT,COL.dim,'center','middle');return;}
+ const bw=Math.min(W-60,320),bh=Math.round(56*s),by=H*0.78-bh/2;
+ if(Save.data.run){button('continue',t('cont',{n:Save.data.run.day}),cx-bw/2,by,bw,bh,{primary:true});button('new',t('newGame'),cx-bw/2,by+bh+12,bw,Math.round(44*s));}
+ else button('play',t('play'),cx-bw/2,by,bw,bh,{primary:true});
+ if(!SDK.inEnv){button('lang',t('langBtn'),14,vh-46,72,34,{fs:13});button('mute',t(Audio.userMuted?'sndOff':'sndOn'),vw-150,vh-46,136,34,{fs:13});}}
+
+function drawCard(){const W=vw,H=vh,cw=Math.min(W-40,380),s=Math.min(1,W/380);let ch=G.state==='GAME_OVER'?330:290;const cx=(W-cw)/2,cy=Math.round(H/2-ch/2);
+ rr(cx,cy,cw,ch,18);ctx.fillStyle=COL.card;ctx.fill();ctx.strokeStyle=COL.line;ctx.lineWidth=1;ctx.stroke();
+ const bx=cx+24,bw=cw-48,mx=cx+cw/2;let y=cy+42;
+ const line=(str,font,col,dy)=>{text(str,mx,y,font,col,'center','middle');y+=dy;};
+ if(G.state==='DAY_CLEAR'){line(t('clearT',{n:G.day}),'bold 24px '+FONT,COL.up,36);line(t('clearS',{x:money(G.dayPnl,true)}),'15px '+FONT,COL.text,26);
+  line(t('trades',{n:G.stats.trades,b:fmtInt(Math.max(0,G.stats.bestTrade))}),'13px '+FONT,COL.dim,24);line(t('best')+' '+money(G.best,true),'13px '+FONT,COL.amber,24);
+  button('next',t('next'),bx,cy+ch-78,bw,52,{primary:true});}
+ else if(G.state==='DAY_FAILED'){line(t('failT'),'bold 24px '+FONT,COL.dn,36);line(t('failS',{n:G.lives}),'15px '+FONT,COL.text,26);line(t('target')+' '+money(target(),true),'13px '+FONT,COL.dim,24);
+  button('retry',t('retry'),bx,cy+ch-78,bw,52,{primary:true});}
+ else if(G.state==='GAME_OVER'){line(t('overT'),'bold 24px '+FONT,COL.dn,36);line(t('overS',{n:G.day}),'15px '+FONT,COL.text,26);line(t('score')+' '+money(G.score,true),'bold 18px '+FONT,G.score>=0?COL.up:COL.dn,28);
+  line(t('best')+' '+money(G.best,true),'13px '+FONT,COL.amber,24);
+  if(!G.contUsed)button('revive',t('watchAd'),bx,cy+ch-136,bw,46,{fs:15,danger:true});button('again',t('again'),bx,cy+ch-74,bw,52,{primary:true});}}
+
+function drawToast(){if(G.toastT<=0)return;const a=clamp(G.toastT/0.4,0,1);ctx.globalAlpha=a;ctx.font='13px '+FONT;const w=ctx.measureText(G.toast).width+28;rr(vw/2-w/2,vh-98,w,32,16);ctx.fillStyle='rgba(0,0,0,0.78)';ctx.fill();text(G.toast,vw/2,vh-82,'13px '+FONT,COL.text,'center','middle');ctx.globalAlpha=1;}
+
+function render(){const W=vw,H=vh;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle=COL.bg;ctx.fillRect(0,0,W,H);G.buttons=[];
+ ctx.save();if(G.shake>0)ctx.translate((Math.random()-0.5)*G.shake*10,(Math.random()-0.5)*G.shake*10);
+ const hudH=G.state==='PLAYING'?104:0;drawChart(0,hudH,W,H-hudH);
+ if(G.state==='PLAYING')drawHUD();else{if(!THUMB)dim(0.55);if(G.state==='TITLE')drawTitle();else drawCard();}
+ for(const p of G.particles){const a=1-p.t/p.life;ctx.globalAlpha=a;ctx.fillStyle=p.color;ctx.fillRect(p.x-2,p.y-2,4,4);}ctx.globalAlpha=1;ctx.restore();
+ if(G.flash>0){ctx.fillStyle='rgba(255,60,90,'+(G.flash*0.35)+')';ctx.fillRect(0,0,W,H);}
+ drawToast();}
+
+/* ================= loop / pause ================= */
+function frame(ts){rafId=0;if(paused)return;if(!lastTs)lastTs=ts;let dt=(ts-lastTs)/1000;lastTs=ts;if(dt>0.1)dt=0.1;acc+=dt;let n=0;
+ while(acc>=TICK&&n<5){tick();acc-=TICK;n++;}if(n===5)acc=0;updateFx(dt);render();rafId=requestAnimationFrame(frame);}
+function startLoop(){if(!rafId&&!paused){lastTs=0;acc=0;rafId=requestAnimationFrame(frame);}}
+function onPause(){paused=true;if(rafId){cancelAnimationFrame(rafId);rafId=0;}Save.save();}
+function onResume(){paused=false;startLoop();}
+
+/* ================= input (touch + mouse + keyboard) ================= */
+let activePtr=null;
+canvas.addEventListener('pointerdown',e=>{e.preventDefault();Audio.unlock();if(activePtr!==null)return;activePtr=e.pointerId;try{canvas.setPointerCapture(e.pointerId);}catch(_){/* ignore */}
+ if(busy)return;const b=hitButton(e.clientX,e.clientY);if(b){G.pressed=b.id;return;}
+ if(G.state==='PLAYING'&&!G.holdInput&&!G.pos){G.holdInput=true;openPos();}},{passive:false});
+function endPointer(e){if(e.pointerId!==activePtr)return;activePtr=null;
+ if(G.pressed){const b=hitButton(e.clientX,e.clientY),id=G.pressed;G.pressed=null;if(b&&b.id===id)onButton(id);return;}
+ if(G.holdInput){G.holdInput=false;closePos();}}
+canvas.addEventListener('pointerup',endPointer);canvas.addEventListener('pointercancel',endPointer);
+/* safety net: if the browser never delivers pointerup/cancel, capture loss still releases the position */
+canvas.addEventListener('lostpointercapture',e=>{if(e.pointerId===activePtr)endPointer(e);});
+canvas.addEventListener('contextmenu',e=>e.preventDefault());
+window.addEventListener('keydown',e=>{if(e.code==='Escape')return;
+ if(e.code==='Space'||e.code==='Enter'){e.preventDefault();if(e.repeat)return;Audio.unlock();if(busy)return;
+  if(G.state==='PLAYING'){if(!G.holdInput&&!G.pos){G.holdInput=true;openPos();}}else{const b=G.buttons.find(x=>x.primary);if(b)onButton(b.id);}}});
+window.addEventListener('keyup',e=>{if((e.code==='Space'||e.code==='Enter')&&G.holdInput){G.holdInput=false;closePos();}});
+
+/* ================= boot ================= */
+const THUMB=/[?&]thumb=1/.test(location.search);
+window.__hodl={G,Market,SDK,Save,Audio,startRun,nextDay,dayClear:()=>{G.dayPnl=target();dayClear();},dayTimeout,gameOver,liquidate,openPos,closePos,onPause,onResume,
+ get paused(){return paused;},get busy(){return busy;},get booted(){return booted;},get lang(){return LANG;},set lang(v){LANG=v;}};
+(async function boot(){resize();Market.reset(1);if(THUMB){G.pos={entry:Market.price*0.997,base:START_EQ,liq:START_EQ*LIQ_FRAC,liqPrice:Market.price*0.997*(1-LIQ_FRAC/LEV)};}render();SDK.firstFrameReady();
+ LANG=pickLang(await SDK.getLanguage());await Save.load();G.best=Save.data.best;if(!SDK.inEnv)Audio.userMuted=!!Save.data.muted;
+ SDK.initSystem();Audio.sync();booted=true;render();SDK.gameReady();startLoop();})();
+})();
+</script>
+</body>
+</html>
